@@ -1,0 +1,152 @@
+곤모도로_40분공_10분휴식
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>독서실 뽀모도로</title>
+    <style>
+        /* 화면 디자인 (CSS) */
+        body {
+            margin: 0; padding: 0;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100vh; background-color: #1e1e1e; color: #ffffff;
+            font-family: sans-serif; transition: background-color 0.3s;
+        }
+        #status { font-size: 2.5rem; font-weight: bold; margin-bottom: 20px; color: #ff6b6b; }
+        #timer { font-size: 6rem; font-weight: bold; margin-bottom: 40px; }
+        .btn-group { display: flex; gap: 15px; }
+        button {
+            font-size: 1.5rem; padding: 15px 40px; border: none; border-radius: 12px;
+            color: white; cursor: pointer; font-weight: bold;
+        }
+        button:active { transform: scale(0.95); } /* 누를 때 살짝 작아지는 효과 */
+        #startBtn { background-color: #4CAF50; }
+        #resetBtn { background-color: #757575; }
+        
+        /* 🚨 핵심: 시간이 다 되면 화면이 빨갛게 깜빡거리는 애니메이션 */
+        .flash-alarm { animation: blink 0.8s infinite; }
+        @keyframes blink { 
+            0% { background-color: #1e1e1e; } 
+            50% { background-color: #ff4757; } 
+            100% { background-color: #1e1e1e; } 
+        }
+    </style>
+</head>
+<body>
+
+    <div id="status">집중 모드</div>
+    <div id="timer">40분 00초</div> 
+    
+    <div class="btn-group">
+        <button id="startBtn" onclick="toggleTimer()">시작</button>
+        <button id="resetBtn" onclick="resetTimer()">초기화</button>
+    </div>
+
+    <script>
+        // 핵심 로직
+        const WORK_MIN = 40;  // 집중 시간 40분으로 수정!
+        const BREAK_MIN = 10; // 휴식 시간 10분으로 수정!
+        
+        let timeLeft = WORK_MIN * 60;
+        let isRunning = false;
+        let isWorkTime = true;
+        let timerId = null;
+
+        const statusLabel = document.getElementById('status');
+        const timeLabel = document.getElementById('timer');
+        const startBtn = document.getElementById('startBtn');
+        const body = document.body;
+
+        // 초를 '00분 00초'로 변환
+        function formatTime(seconds) {
+            let mins = Math.floor(seconds / 60);
+            let secs = seconds % 60;
+            mins = mins < 10 ? '0' + mins : mins;
+            secs = secs < 10 ? '0' + secs : secs;
+            return `${mins}분 ${secs}초`;
+        }
+
+        function updateUI() {
+            timeLabel.innerText = formatTime(timeLeft);
+        }
+
+        // 시작/일시정지 버튼
+        function toggleTimer() {
+            if (isRunning) {
+                clearInterval(timerId); 
+                isRunning = false;
+                startBtn.innerText = "계속";
+                startBtn.style.backgroundColor = "#FF9800";
+            } else {
+                isRunning = true;
+                startBtn.innerText = "일시정지";
+                startBtn.style.backgroundColor = "#F44336";
+                timerId = setInterval(countDown, 1000); 
+            }
+        }
+
+        // 1초씩 줄어드는 함수
+        function countDown() {
+            if (timeLeft > 0) {
+                timeLeft--;
+                updateUI();
+            } else {
+                clearInterval(timerId);
+                isRunning = false;
+                triggerVisualAlarm(); // 시간이 0이 되면 시각 알람 작동!
+            }
+        }
+
+        // 🚨 무음 시각 알람 함수
+        function triggerVisualAlarm() {
+            body.classList.add('flash-alarm'); // 배경 깜빡임 시작
+            startBtn.innerText = "알람 끄기";
+            startBtn.style.backgroundColor = "#9C27B0";
+            
+            // 버튼을 클릭해서 알람을 끄고 모드를 전환하도록 변경
+            startBtn.onclick = stopAlarmAndSwitch;
+        }
+
+        // 알람 끄고 집중<->휴식 전환
+        function stopAlarmAndSwitch() {
+            body.classList.remove('flash-alarm'); // 배경 깜빡임 종료
+            startBtn.onclick = toggleTimer; // 버튼 기능을 다시 타이머로 복구
+            
+            isWorkTime = !isWorkTime;
+            if (isWorkTime) {
+                timeLeft = WORK_MIN * 60;
+                statusLabel.innerText = "집중 모드";
+                statusLabel.style.color = "#ff6b6b";
+            } else {
+                timeLeft = BREAK_MIN * 60;
+                statusLabel.innerText = "휴식 시간";
+                statusLabel.style.color = "#4ECDC4";
+            }
+            startBtn.innerText = "시작";
+            startBtn.style.backgroundColor = "#4CAF50";
+            updateUI();
+        }
+
+        // 초기화 버튼
+        function resetTimer() {
+            clearInterval(timerId);
+            isRunning = false;
+            isWorkTime = true;
+            timeLeft = WORK_MIN * 60;
+            
+            statusLabel.innerText = "집중 모드";
+            statusLabel.style.color = "#ff6b6b";
+            startBtn.innerText = "시작";
+            startBtn.style.backgroundColor = "#4CAF50";
+            body.classList.remove('flash-alarm');
+            startBtn.onclick = toggleTimer;
+            
+            updateUI();
+        }
+
+        // 처음 화면 켤 때 시간 표시
+        updateUI();
+    </script>
+</body>
+</html>
